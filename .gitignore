@@ -1,0 +1,15 @@
+node_modules/
+.env
+data/
+media/
+reels/
+*.mp4
+*.mp3
+*.wav
+*.log
+
+# 収集データ・生成物
+*.db
+media/
+reels/
+temp/

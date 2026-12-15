@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Instagram Drip Fashion 自動収集・リール投稿ツール管理ダッシュボード">
+  <title>Drip Fashion Manager</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <!-- サイドバー -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div class="logo">
+        <span class="logo-icon">💧</span>
+        <span class="logo-text">DRIP<span class="logo-accent">MGR</span></span>
+      </div>
+    </div>
+    <nav class="sidebar-nav">
+      <button class="nav-item active" data-page="dashboard" id="nav-dashboard">
+        <span class="nav-icon">📊</span>
+        <span class="nav-label">ダッシュボード</span>
+      </button>
+      <button class="nav-item" data-page="collected" id="nav-collected">
+        <span class="nav-icon">📥</span>
+        <span class="nav-label">収集コンテンツ</span>
+        <span class="nav-badge" id="pending-badge">0</span>
+      </button>
+      <button class="nav-item" data-page="reels" id="nav-reels">
+        <span class="nav-icon">🎬</span>
+        <span class="nav-label">リール</span>
+      </button>
+      <button class="nav-item" data-page="published" id="nav-published">
+        <span class="nav-icon">📤</span>
+        <span class="nav-label">投稿履歴</span>
+      </button>
+      <button class="nav-item" data-page="settings" id="nav-settings">
+        <span class="nav-icon">⚙️</span>
+        <span class="nav-label">設定</span>
+      </button>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="connection-status" id="connection-status">
+        <span class="status-dot offline"></span>
+        <span class="status-text">未接続</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- メインコンテンツ -->
+  <main class="main-content">
+    <!-- ダッシュボード -->
+    <section class="page active" id="page-dashboard">
+      <div class="page-header">
+        <h1>ダッシュボード</h1>
+        <div class="page-actions">
+          <button class="btn btn-primary" id="btn-pipeline" onclick="runFullPipeline()">
+            <span>🔄</span> 完全自動実行
+          </button>
+          <button class="btn btn-outline" id="btn-collect-now" onclick="runCollect()">
+            <span>🔍</span> 収集のみ
+          </button>
+        </div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card" id="stat-total">
+          <div class="stat-icon">📦</div>
+          <div class="stat-info">
+            <div class="stat-value" id="stat-total-value">0</div>
+            <div class="stat-label">総収集数</div>
+          </div>
+        </div>
+        <div class="stat-card" id="stat-pending">
+          <div class="stat-icon">⏳</div>
+          <div class="stat-info">
+            <div class="stat-value" id="stat-pending-value">0</div>
+            <div class="stat-label">承認待ち</div>
+          </div>
+        </div>
+        <div class="stat-card" id="stat-approved">
+          <div class="stat-icon">✅</div>
+          <div class="stat-info">
+            <div class="stat-value" id="stat-approved-value">0</div>
+            <div class="stat-label">承認済み</div>
+          </div>
+        </div>
+        <div class="stat-card" id="stat-published">
+          <div class="stat-icon">🚀</div>
+          <div class="stat-info">
+            <div class="stat-value" id="stat-published-value">0</div>
+            <div class="stat-label">投稿済み</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="dashboard-grid">
+        <div class="card">
+          <div class="card-header">
+            <h2>最新の収集コンテンツ</h2>
+          </div>
+          <div class="card-body" id="recent-media-grid">
+            <div class="empty-state">まだコンテンツがありません</div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <h2>スケジューラ状態</h2>
+          </div>
+          <div class="card-body" id="scheduler-status">
+            <div class="empty-state">読み込み中...</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 収集コンテンツ -->
+    <section class="page" id="page-collected">
+      <div class="page-header">
+        <h1>収集コンテンツ</h1>
+        <div class="page-actions">
+          <select class="filter-select" id="filter-status" onchange="loadCollected()">
+            <option value="">すべて</option>
+            <option value="pending">承認待ち</option>
+            <option value="approved">承認済み</option>
+            <option value="rejected">却下</option>
+            <option value="used">使用済み</option>
+          </select>
+          <button class="btn btn-outline" onclick="bulkApprove()">✅ 一括承認</button>
+          <button class="btn btn-outline btn-danger" onclick="bulkReject()">❌ 一括却下</button>
+        </div>
+      </div>
+      <div class="media-grid" id="collected-grid">
+        <div class="empty-state">読み込み中...</div>
+      </div>
+    </section>
+
+    <!-- リール -->
+    <section class="page" id="page-reels">
+      <div class="page-header">
+        <h1>リール</h1>
+        <div class="page-actions">
+          <button class="btn btn-primary" onclick="autoGenerateReel()">
+            <span>🤖</span> 自動生成
+          </button>
+          <button class="btn btn-outline" onclick="generateReel()">
+            <span>🎬</span> 承認済みから生成
+          </button>
+        </div>
+      </div>
+      <div class="reels-list" id="reels-list">
+        <div class="empty-state">まだリールがありません</div>
+      </div>
+    </section>
+
+    <!-- 投稿履歴 -->
+    <section class="page" id="page-published">
+      <div class="page-header">
+        <h1>投稿履歴</h1>
+      </div>
+      <div class="published-list" id="published-list">
+        <div class="empty-state">まだ投稿がありません</div>
+      </div>
+    </section>
+
+    <!-- 設定 -->
+    <section class="page" id="page-settings">
+      <div class="page-header">
+        <h1>設定</h1>
+      </div>
+      <div class="settings-form">
+        <div class="card">
+          <div class="card-header"><h2>コンテンツ収集</h2></div>
+          <div class="card-body">
+            <div class="form-group">
+              <label for="setting-hashtags">検索ハッシュタグ（カンマ区切り）</label>
+              <input type="text" id="setting-hashtags" class="form-input" placeholder="drip,streetwear,dripfashion">
+            </div>
+            <div class="form-group">
+              <label for="setting-collect-cron">収集スケジュール（cron式）</label>
+              <input type="text" id="setting-collect-cron" class="form-input" placeholder="0 */6 * * *">
+              <span class="form-hint">例: 0 */6 * * * = 6時間ごと</span>
+            </div>
+            <div class="form-group">
+              <label for="setting-max-collect">1回の収集上限</label>
+              <input type="number" id="setting-max-collect" class="form-input" placeholder="50">
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><h2>リール生成</h2></div>
+          <div class="card-body">
+            <div class="form-group">
+              <label for="setting-images-per-reel">リール1本あたりの画像枚数</label>
+              <input type="number" id="setting-images-per-reel" class="form-input" placeholder="5">
+            </div>
+            <div class="form-group">
+              <label for="setting-seconds-per-image">各画像の表示秒数</label>
+              <input type="number" id="setting-seconds-per-image" class="form-input" placeholder="3">
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><h2>投稿設定</h2></div>
+          <div class="card-body">
+            <div class="form-group">
+              <label for="setting-publish-cron">投稿スケジュール（cron式）</label>
+              <input type="text" id="setting-publish-cron" class="form-input" placeholder="0 10,18 * * *">
+              <span class="form-hint">例: 0 10,18 * * * = 毎日10時と18時</span>
+            </div>
+            <div class="form-group">
+              <label for="setting-auto-publish">自動投稿</label>
+              <label class="toggle">
+                <input type="checkbox" id="setting-auto-publish">
+                <span class="toggle-slider"></span>
+                <span class="toggle-label">有効にすると承認なしで自動投稿</span>
+              </label>
+            </div>
+            <div class="form-group">
+              <label for="setting-caption">キャプションテンプレート</label>
+              <textarea id="setting-caption" class="form-input form-textarea" rows="5" placeholder="🔥 Drip Fashion Highlights 🔥"></textarea>
+              <span class="form-hint">{credits} は自動的にクレジットに置換されます</span>
+            </div>
+          </div>
+        </div>
+
+        <button class="btn btn-primary btn-lg" onclick="saveSettings()">💾 設定を保存</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- トースト通知 -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <script src="/js/app.js"></script>
+</body>
+</html>
